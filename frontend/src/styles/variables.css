@@ -1,0 +1,39 @@
+:root {
+  /* Brand Colors */
+  --primary: #173b35;
+  --primary-hover: #23534b;
+  --primary-soft: #e7efed;
+  --accent: #e8a34a;
+  --accent-soft: #fdf3e3;
+  --accent-text: #9a6012;
+
+  /* Neutrals */
+  --bg-canvas: #f7f5ef;
+  --bg-surface: #ffffff;
+  --border-subtle: #e5e2d9;
+  --text-primary: #263238;
+  --text-secondary: #5b676d;
+
+  /* Status Colors */
+  --status-success-bg: #e6f4ee;
+  --status-success-text: #175941;
+  --status-info-bg: #e8f0f8;
+  --status-info-text: #1f4e78;
+  --status-warning-bg: #fdf3e3;
+  --status-warning-text: #9a6012;
+  --status-danger-bg: #fcebe9;
+  --status-danger-text: #9b2c2c;
+  --status-muted-bg: #eceae4;
+  --status-muted-text: #4a555b;
+
+  /* Typography */
+  --font-display: 'Manrope', sans-serif;
+  --font-body: 'Inter', sans-serif;
+
+  /* Layout */
+  --sidebar-width: 248px;
+  --topbar-height: 64px;
+  --radius-card: 12px;
+  --radius-btn: 8px;
+  --radius-pill: 999px;
+}

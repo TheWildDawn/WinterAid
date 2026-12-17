@@ -1,0 +1,15 @@
+export const STATUS_CONFIG = {
+  pending: { label: 'Pending', bg: 'var(--status-warning-bg)', color: 'var(--status-warning-text)' },
+  under_review: { label: 'Under Review', bg: 'var(--status-warning-bg)', color: 'var(--status-warning-text)' },
+  verified: { label: 'Verified', bg: 'var(--status-success-bg)', color: 'var(--status-success-text)' },
+  completed: { label: 'Completed', bg: 'var(--status-success-bg)', color: 'var(--status-success-text)' },
+  received: { label: 'Received', bg: 'var(--status-success-bg)', color: 'var(--status-success-text)' },
+  dispatched: { label: 'Dispatched', bg: 'var(--status-info-bg)', color: 'var(--status-info-text)' },
+  in_progress: { label: 'In Progress', bg: 'var(--status-info-bg)', color: 'var(--status-info-text)' },
+  allocated: { label: 'Allocated', bg: 'var(--status-info-bg)', color: 'var(--status-info-text)' },
+  rejected: { label: 'Rejected', bg: 'var(--status-danger-bg)', color: 'var(--status-danger-text)' },
+  discrepancy: { label: 'Discrepancy', bg: 'var(--status-danger-bg)', color: 'var(--status-danger-text)' },
+  flagged: { label: 'Flagged', bg: 'var(--status-danger-bg)', color: 'var(--status-danger-text)' },
+  available: { label: 'Available', bg: 'var(--primary-soft)', color: 'var(--primary)' },
+  offline: { label: 'Offline', bg: 'var(--status-muted-bg)', color: 'var(--status-muted-text)' },
+};
