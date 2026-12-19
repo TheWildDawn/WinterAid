@@ -1,86 +1,112 @@
 import { Link } from 'react-router-dom';
-import { Building2, ChevronRight, HeartHandshake, ShieldCheck, Truck } from 'lucide-react';
-import StatusBadge from '../../components/common/StatusBadge';
+import { Building2, ChevronRight, HeartHandshake, Truck } from 'lucide-react';
+import { useWinterAidAuth } from '../../context/useWinterAidAuth';
 
-const WORKSPACES = [
+const OPTIONS = [
   {
-    name: 'Personal Volunteer Profile',
-    role: 'Volunteer • Max 25 kg capacity',
-    status: 'available',
-    to: '/volunteer/dashboard',
-    icon: HeartHandshake,
-  },
-  {
-    name: 'Northside Night Shelter',
-    role: 'Shelter Representative',
-    status: 'verified',
-    to: '/shelter/dashboard',
+    title: 'Shelter',
+    description: 'Register your shelter to request winter supplies and coordinate deliveries.',
+    requirement: 'Organisation email verification',
+    to: '/auth/register-organisation?type=shelter',
     icon: Building2,
   },
   {
-    name: 'East Hub Collection Centre',
-    role: 'Collection Centre Manager',
-    status: 'under_review',
-    to: '/collection/dashboard',
+    title: 'Collection Centre',
+    description: 'Register your collection centre to manage supplies and fulfil shelter requests.',
+    requirement: 'Organisation email verification',
+    to: '/auth/register-organisation?type=collection_centre',
     icon: Truck,
-  },
-  {
-    name: 'WinterAid Platform Admin',
-    role: 'Super Admin',
-    status: 'verified',
-    to: '/admin/dashboard',
-    icon: ShieldCheck,
   },
 ];
 
 export default function WorkspaceSelection() {
+  const { profile, profileStatus } = useWinterAidAuth();
+  const volunteer = profile?.volunteerProfile;
+  const organisations = Array.isArray(profile?.memberships) ? profile.memberships : [];
+
+  if (profileStatus === 'loading') {
+    return <div style={{ padding: 24 }}>Loading your available workspaces...</div>;
+  }
+
   return (
     <div>
-      <h2 style={{ fontSize: '26px', fontWeight: 800, marginBottom: '6px' }}>Choose Workspace</h2>
-      <p style={{ fontSize: '14px', color: 'var(--text-secondary)', marginBottom: '22px' }}>
-        Select a profile or organisation to continue.
+      <h2 style={{ fontSize: 26, fontWeight: 800, marginBottom: 6 }}>
+        Your WinterAid Workspaces
+      </h2>
+      <p style={{ fontSize: 14, color: 'var(--text-secondary)', marginBottom: 22 }}>
+        Open an existing workspace or register another way to participate.
       </p>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-        {WORKSPACES.map((ws) => {
-          const Icon = ws.icon;
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        {volunteer && (
+          <Link
+            to="/volunteer/dashboard"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 14,
+              padding: 16,
+              borderRadius: 'var(--radius-card)',
+              border: '1px solid var(--primary)',
+              background: 'var(--primary-soft)',
+              textDecoration: 'none',
+            }}
+          >
+            <HeartHandshake size={25} color="var(--primary)" />
+            <div style={{ flex: 1 }}>
+              <div style={{ fontWeight: 750, color: 'var(--text-primary)' }}>Volunteer Dashboard</div>
+              <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4 }}>
+                Your volunteer profile is registered. Status: {volunteer.status || 'PENDING_VERIFICATION'}.
+              </div>
+            </div>
+            <ChevronRight size={18} color="var(--primary)" />
+          </Link>
+        )}
+
+        {organisations.map((organisation) => {
+          const verified = organisation.verificationStatus === 'VERIFIED' && organisation.membershipStatus === 'ACTIVE';
+          const isShelter = organisation.type === 'SHELTER';
+          const destination = isShelter ? '/shelter/dashboard' : '/collection/dashboard';
+          return (
+            <div key={organisation.organisationId} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: 16, borderRadius: 'var(--radius-card)', border: '1px solid var(--border-subtle)', background: 'var(--bg-canvas)' }}>
+              {isShelter ? <Building2 size={23} color="var(--primary)" /> : <Truck size={23} color="var(--primary)" />}
+              <div style={{ flex: 1 }}>
+                <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{organisation.name}</div>
+                <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4 }}>{organisation.type.replaceAll('_', ' ')} · {organisation.verificationStatus}</div>
+              </div>
+              {verified ? <Link to={destination} style={{ color: 'var(--primary)', fontWeight: 700 }}>Open workspace</Link> : <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>Verification pending</span>}
+            </div>
+          );
+        })}
+
+        {OPTIONS.map((option) => {
+          const Icon = option.icon;
           return (
             <Link
-              key={ws.name}
-              to={ws.to}
+              key={option.title}
+              to={option.to}
               style={{
                 display: 'flex',
                 alignItems: 'center',
-                gap: '14px',
-                padding: '14px',
+                gap: 14,
+                padding: 16,
                 borderRadius: 'var(--radius-card)',
                 border: '1px solid var(--border-subtle)',
-                backgroundColor: 'var(--bg-canvas)',
+                background: 'var(--bg-canvas)',
+                textDecoration: 'none',
               }}
             >
-              <div
-                style={{
-                  width: '40px',
-                  height: '40px',
-                  borderRadius: '10px',
-                  backgroundColor: 'var(--primary-soft)',
-                  color: 'var(--primary)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  flexShrink: 0,
-                }}
-              >
-                <Icon size={20} />
-              </div>
-
+              <Icon size={23} color="var(--primary)" />
               <div style={{ flex: 1 }}>
-                <div style={{ fontWeight: 600, fontSize: '14px', color: 'var(--text-primary)' }}>{ws.name}</div>
-                <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '2px' }}>{ws.role}</div>
+                <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{option.title}</div>
+                <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4 }}>
+                  {option.description}
+                </div>
+                <div style={{ fontSize: 11, color: 'var(--primary)', marginTop: 7, fontWeight: 600 }}>
+                  {option.requirement}
+                </div>
               </div>
-
-              <StatusBadge status={ws.status} />
-              <ChevronRight size={16} color="var(--text-secondary)" />
+              <ChevronRight size={18} color="var(--text-secondary)" />
             </Link>
           );
         })}

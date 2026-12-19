@@ -1,0 +1,50 @@
+
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "WinterAidDynamoDBMvpAccess",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:GetItem",
+        "dynamodb:PutItem",
+        "dynamodb:UpdateItem",
+        "dynamodb:Query",
+        "dynamodb:Scan",
+        "dynamodb:ConditionCheckItem"
+      ],
+      "Resource": [
+        "arn:aws:dynamodb:ap-south-1:703354832913:table/WinterAid-Users",
+        "arn:aws:dynamodb:ap-south-1:703354832913:table/WinterAid-Organisations",
+        "arn:aws:dynamodb:ap-south-1:703354832913:table/WinterAid-Memberships",
+        "arn:aws:dynamodb:ap-south-1:703354832913:table/WinterAid-Inventory",
+        "arn:aws:dynamodb:ap-south-1:703354832913:table/WinterAid-Requests",
+        "arn:aws:dynamodb:ap-south-1:703354832913:table/WinterAid-Allocations",
+        "arn:aws:dynamodb:ap-south-1:703354832913:table/WinterAid-InventoryTransactions",
+        "arn:aws:dynamodb:ap-south-1:703354832913:table/WinterAid-Deliveries",
+        "arn:aws:dynamodb:ap-south-1:703354832913:table/WinterAid-Tasks",
+        "arn:aws:dynamodb:ap-south-1:703354832913:table/WinterAid-TaskAssignments",
+        "arn:aws:dynamodb:ap-south-1:703354832913:table/WinterAid-DeliveryProofs",
+        "arn:aws:dynamodb:ap-south-1:703354832913:table/WinterAid-AuditLogs-v2",
+        "arn:aws:dynamodb:ap-south-1:703354832913:table/WinterAid-Memberships/index/*",
+        "arn:aws:dynamodb:ap-south-1:703354832913:table/WinterAid-Requests/index/*",
+        "arn:aws:dynamodb:ap-south-1:703354832913:table/WinterAid-Tasks/index/*",
+        "arn:aws:dynamodb:ap-south-1:703354832913:table/WinterAid-TaskAssignments/index/*",
+        "arn:aws:dynamodb:ap-south-1:703354832913:table/WinterAid-DeliveryProofs/index/*",
+        "arn:aws:dynamodb:ap-south-1:703354832913:table/WinterAid-Organisations/index/*",
+        "arn:aws:dynamodb:ap-south-1:703354832913:table/WinterAid-Allocations/index/*",
+        "arn:aws:dynamodb:ap-south-1:703354832913:table/WinterAid-Deliveries/index/*",
+        "arn:aws:dynamodb:ap-south-1:703354832913:table/WinterAid-AuditLogs-v2/index/*"
+      ]
+    },
+    {
+      "Sid": "WinterAidPrivateDeliveryProofUploads",
+      "Effect": "Allow",
+      "Action": [
+        "s3:PutObject",
+        "s3:GetObject"
+      ],
+      "Resource": "arn:aws:s3:::winteraid-private-storage-2026-703354832913-ap-south-1-an/delivery-proofs/*"
+    }
+  ]
+}

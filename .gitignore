@@ -1,1 +1,24 @@
-docs.zip
+frontend/node_modules/
+frontend/dist/
+frontend/.env.local
+backend/winteraid-sam/health-lambda-update/node_modules/
+backend/winteraid-sam/health-lambda-update/function-deploy.zip
+*.log
+
+# Secrets and local environment files
+key.json
+**/.env
+**/.env.*
+!**/.env.example
+
+# Generated files and archives
+*.zip
+**/node_modules/
+**/dist/
+**/.aws-sam/
+
+# Local backups
+**/src_backup/
+
+# Temporary policy file - review before publishing
+winteraid-users-policy.jsonz

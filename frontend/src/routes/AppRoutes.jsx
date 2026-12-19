@@ -15,45 +15,27 @@ import Impact from '../pages/public/Impact';
 // Authentication Pages
 import SignIn from '../pages/auth/SignIn';
 import SignUp from '../pages/auth/SignUp';
+import ProfileCompletion from '../pages/auth/ProfileCompletion';
 import VerifyOTP from '../pages/auth/VerifyOTP';
 import ForgotPassword from '../pages/auth/ForgotPassword';
 import RegisterOrganisation from '../pages/auth/RegisterOrganisation';
+import RegisterVolunteer from '../pages/auth/RegisterVolunteer';
 import WorkspaceSelection from '../pages/auth/WorkspaceSelection';
+import AdminLogin from '../pages/auth/AdminLogin';
+import OperationalPage from '../components/operations/OperationalPage';
 
 // Volunteer Pages
 import VolunteerDashboard from '../pages/volunteer/Dashboard';
-import FindTasks from '../pages/volunteer/FindTasks';
-import TaskDetails from '../pages/volunteer/TaskDetails';
-import MyAssignments from '../pages/volunteer/MyAssignments';
-import DeliveryProof from '../pages/volunteer/DeliveryProof';
 import VolunteerProfile from '../pages/volunteer/Profile';
 
 // Shelter Pages
 import ShelterDashboard from '../pages/shelter/Dashboard';
-import ShelterInventory from '../pages/shelter/Inventory';
-import SupplyRequests from '../pages/shelter/SupplyRequests';
-import BulkDeliveries from '../pages/shelter/BulkDeliveries';
-import ConfirmReceipt from '../pages/shelter/ConfirmReceipt';
-import Distribution from '../pages/shelter/Distribution';
-import VolunteerManagement from '../pages/shelter/VolunteerManagement';
-import DeliveryProofs from '../pages/shelter/DeliveryProofs';
 
 // Collection Centre Pages
 import CollectionDashboard from '../pages/collection/Dashboard';
-import CollectionInventory from '../pages/collection/Inventory';
-import DonationIntake from '../pages/collection/DonationIntake';
-import ShelterRequests from '../pages/collection/ShelterRequests';
-import AllocateSupplies from '../pages/collection/AllocateSupplies';
-import Dispatches from '../pages/collection/Dispatches';
 
 // Super Admin Pages
 import AdminDashboard from '../pages/admin/Dashboard';
-import OrganisationVerification from '../pages/admin/OrganisationVerification';
-import OrganisationManagement from '../pages/admin/OrganisationManagement';
-import UserManagement from '../pages/admin/UserManagement';
-import Discrepancies from '../pages/admin/Discrepancies';
-import DeliveryProofReview from '../pages/admin/DeliveryProofReview';
-import AuditLogs from '../pages/admin/AuditLogs';
 
 export default function AppRoutes() {
   return (
@@ -71,11 +53,16 @@ export default function AppRoutes() {
         {/* Authentication Routes */}
         <Route path="/auth" element={<AuthLayout />}>
           <Route index element={<Navigate to="sign-in" replace />} />
+
           <Route path="sign-in" element={<SignIn />} />
           <Route path="sign-up" element={<SignUp />} />
+          <Route path="complete-profile" element={<ProfileCompletion />} />
           <Route path="verify-otp" element={<VerifyOTP />} />
           <Route path="workspaces" element={<WorkspaceSelection />} />
           <Route path="forgot-password" element={<ForgotPassword />} />
+
+          {/* Volunteer and Organisation Registration */}
+          <Route path="register-volunteer" element={<RegisterVolunteer />} />
           <Route path="register-organisation" element={<RegisterOrganisation />} />
         </Route>
 
@@ -83,18 +70,18 @@ export default function AppRoutes() {
         <Route
           path="/volunteer"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute requiredRole="volunteer">
               <DashboardLayout role="volunteer" />
             </ProtectedRoute>
           }
         >
           <Route index element={<Navigate to="dashboard" replace />} />
           <Route path="dashboard" element={<VolunteerDashboard />} />
-          <Route path="tasks" element={<FindTasks />} />
-          <Route path="tasks/:taskId" element={<TaskDetails />} />
-          <Route path="assignments" element={<MyAssignments />} />
-          <Route path="proof" element={<DeliveryProof />} />
-          <Route path="proof/:assignmentId" element={<DeliveryProof />} />
+          <Route path="tasks" element={<ProtectedRoute requiredRole="verified_volunteer"><OperationalPage mode="tasks" /></ProtectedRoute>} />
+          <Route path="tasks/:taskId" element={<ProtectedRoute requiredRole="verified_volunteer"><OperationalPage mode="tasks" /></ProtectedRoute>} />
+          <Route path="assignments" element={<ProtectedRoute requiredRole="verified_volunteer"><OperationalPage mode="assignments" /></ProtectedRoute>} />
+          <Route path="proof" element={<ProtectedRoute requiredRole="verified_volunteer"><OperationalPage mode="proof" /></ProtectedRoute>} />
+          <Route path="proof/:assignmentId" element={<ProtectedRoute requiredRole="verified_volunteer"><OperationalPage mode="proof" /></ProtectedRoute>} />
           <Route path="profile" element={<VolunteerProfile />} />
         </Route>
 
@@ -102,60 +89,63 @@ export default function AppRoutes() {
         <Route
           path="/shelter"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute requiredRole="shelter">
               <DashboardLayout role="shelter" />
             </ProtectedRoute>
           }
         >
           <Route index element={<Navigate to="dashboard" replace />} />
           <Route path="dashboard" element={<ShelterDashboard />} />
-          <Route path="inventory" element={<ShelterInventory />} />
-          <Route path="requests" element={<SupplyRequests />} />
-          <Route path="deliveries" element={<BulkDeliveries />} />
-          <Route path="confirm-receipt" element={<ConfirmReceipt />} />
-          <Route path="confirm-receipt/:deliveryId" element={<ConfirmReceipt />} />
-          <Route path="distribution" element={<Distribution />} />
-          <Route path="volunteers" element={<VolunteerManagement />} />
-          <Route path="proofs" element={<DeliveryProofs />} />
+          <Route path="inventory" element={<OperationalPage mode="shelterInventory" />} />
+          <Route path="requests" element={<OperationalPage mode="shelterRequests" />} />
+          <Route path="deliveries" element={<OperationalPage mode="deliveries" />} />
+          <Route path="confirm-receipt" element={<OperationalPage mode="receipt" />} />
+          <Route path="confirm-receipt/:deliveryId" element={<OperationalPage mode="receipt" />} />
+          <Route path="distribution" element={<OperationalPage mode="distribution" />} />
+          <Route path="volunteers" element={<OperationalPage mode="volunteerManagement" />} />
+          <Route path="proofs" element={<OperationalPage mode="shelterProofs" />} />
         </Route>
 
         {/* Collection Centre Routes - Protected */}
         <Route
           path="/collection"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute requiredRole="collection">
               <DashboardLayout role="collection" />
             </ProtectedRoute>
           }
         >
           <Route index element={<Navigate to="dashboard" replace />} />
           <Route path="dashboard" element={<CollectionDashboard />} />
-          <Route path="inventory" element={<CollectionInventory />} />
-          <Route path="donations" element={<DonationIntake />} />
-          <Route path="requests" element={<ShelterRequests />} />
-          <Route path="allocation" element={<AllocateSupplies />} />
-          <Route path="allocation/:requestId" element={<AllocateSupplies />} />
-          <Route path="dispatches" element={<Dispatches />} />
+          <Route path="inventory" element={<OperationalPage mode="collectionInventory" />} />
+          <Route path="donations" element={<OperationalPage mode="donations" />} />
+          <Route path="requests" element={<OperationalPage mode="collectionRequests" />} />
+          <Route path="allocation" element={<OperationalPage mode="allocation" />} />
+          <Route path="allocation/:requestId" element={<OperationalPage mode="allocation" />} />
+          <Route path="dispatches" element={<OperationalPage mode="dispatches" />} />
         </Route>
+
+        {/* Separate admin sign-in portal; no public admin registration */}
+        <Route path="/admin/login" element={<AdminLogin />} />
 
         {/* Super Admin Routes - Protected */}
         <Route
           path="/admin"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute requiredRole="admin">
               <DashboardLayout role="admin" />
             </ProtectedRoute>
           }
         >
           <Route index element={<Navigate to="dashboard" replace />} />
           <Route path="dashboard" element={<AdminDashboard />} />
-          <Route path="verification" element={<OrganisationVerification />} />
-          <Route path="verification/:orgId" element={<OrganisationVerification />} />
-          <Route path="organisations" element={<OrganisationManagement />} />
-          <Route path="users" element={<UserManagement />} />
-          <Route path="discrepancies" element={<Discrepancies />} />
-          <Route path="delivery-proof-review" element={<DeliveryProofReview />} />
-          <Route path="audit-logs" element={<AuditLogs />} />
+          <Route path="verification" element={<OperationalPage mode="organisations" />} />
+          <Route path="verification/:orgId" element={<OperationalPage mode="organisations" />} />
+          <Route path="organisations" element={<OperationalPage mode="organisations" />} />
+          <Route path="users" element={<OperationalPage mode="adminUsers" />} />
+          <Route path="discrepancies" element={<OperationalPage mode="discrepancies" />} />
+          <Route path="delivery-proof-review" element={<OperationalPage mode="adminProofs" />} />
+          <Route path="audit-logs" element={<OperationalPage mode="audit" />} />
         </Route>
 
         {/* Unknown Routes */}

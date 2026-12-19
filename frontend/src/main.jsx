@@ -1,7 +1,8 @@
-
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { AuthProvider } from 'react-oidc-context';
+import { AuthProvider as OidcAuthProvider } from 'react-oidc-context';
+
+import { AuthProvider as WinterAidAuthProvider } from './context/AuthContext.jsx';
 
 import './styles/variables.css';
 import './styles/global.css';
@@ -26,8 +27,10 @@ const cognitoAuthConfig = {
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <AuthProvider {...cognitoAuthConfig}>
-      <AppRoutes />
-    </AuthProvider>
+    <OidcAuthProvider {...cognitoAuthConfig}>
+      <WinterAidAuthProvider>
+        <AppRoutes />
+      </WinterAidAuthProvider>
+    </OidcAuthProvider>
   </StrictMode>
 );
