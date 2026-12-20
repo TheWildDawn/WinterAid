@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from 'react-oidc-context';
@@ -41,6 +42,7 @@ export default function RegisterVolunteer() {
     }
 
     const capacity = Number(form.carryingCapacityKg);
+
     if (!Number.isFinite(capacity) || capacity <= 0 || capacity > 1000) {
       setError('Enter a carrying capacity between 1 and 1000 kg.');
       return;
@@ -51,7 +53,10 @@ export default function RegisterVolunteer() {
       return;
     }
 
-    if (form.serviceArea.trim().length < 2 || form.serviceArea.trim().length > 100) {
+    if (
+      form.serviceArea.trim().length < 2 ||
+      form.serviceArea.trim().length > 100
+    ) {
       setError('Service area must contain between 2 and 100 characters.');
       return;
     }
@@ -69,25 +74,26 @@ export default function RegisterVolunteer() {
       const updatedProfile = await refreshProfile();
 
       if (!updatedProfile?.volunteerProfile) {
-        throw new Error('Registration was submitted, but the volunteer profile could not be reloaded. Please refresh the page.');
+        throw new Error(
+          'Registration was submitted, but the volunteer profile could not be reloaded. Please refresh the page.'
+        );
       }
 
       navigate('/volunteer/dashboard', { replace: true });
     } catch (err) {
-      // A previous registration may already exist. Re-fetch rather than
-      // asking the user to submit a duplicate registration.
       if (
         err.response?.status === 409 &&
         err.response?.data?.code === 'VOLUNTEER_ALREADY_REGISTERED'
       ) {
         try {
           const existingProfile = await refreshProfile();
+
           if (existingProfile?.volunteerProfile) {
             navigate('/volunteer/dashboard', { replace: true });
             return;
           }
         } catch {
-          // Show the original registration error below.
+          // Preserve and display the original registration error.
         }
       }
 
@@ -105,18 +111,18 @@ export default function RegisterVolunteer() {
     width: '100%',
     padding: '11px 12px',
     border: '1px solid var(--border-subtle)',
-    borderRadius: '8px',
+    borderRadius: 8,
     background: 'var(--bg-canvas)',
     color: 'var(--text-primary)',
-    fontSize: '14px',
+    fontSize: 14,
     boxSizing: 'border-box',
   };
 
   const labelStyle = {
     display: 'block',
-    fontSize: '13px',
+    fontSize: 13,
     fontWeight: 600,
-    marginBottom: '7px',
+    marginBottom: 7,
     color: 'var(--text-primary)',
   };
 
@@ -129,13 +135,42 @@ export default function RegisterVolunteer() {
       <h2 style={{ fontSize: 25, fontWeight: 800, marginBottom: 6 }}>
         Volunteer Registration
       </h2>
-      <p style={{ fontSize: 14, color: 'var(--text-secondary)', marginBottom: 22 }}>
+
+      <p
+        style={{
+          fontSize: 14,
+          color: 'var(--text-secondary)',
+          marginBottom: 22,
+        }}
+      >
         Tell us how you can help deliver winter supplies.
       </p>
 
+      <div
+        style={{
+          padding: 13,
+          borderRadius: 8,
+          background: 'var(--primary-soft)',
+          marginBottom: 20,
+          fontSize: 13,
+          lineHeight: 1.6,
+          color: 'var(--text-primary)',
+        }}
+      >
+        <strong>Hackathon demo access</strong>
+        <p style={{ marginTop: 4 }}>
+          Phone OTP verification is not currently enabled. Your volunteer
+          profile will remain pending verification, but you can use the
+          volunteer workspace during this demo.
+        </p>
+      </div>
+
       <form onSubmit={handleSubmit}>
         <div style={{ marginBottom: 17 }}>
-          <label htmlFor="phoneNumber" style={labelStyle}>Mobile Number</label>
+          <label htmlFor="phoneNumber" style={labelStyle}>
+            Mobile Number
+          </label>
+
           <input
             id="phoneNumber"
             name="phoneNumber"
@@ -146,13 +181,17 @@ export default function RegisterVolunteer() {
             required
             style={fieldStyle}
           />
+
           <small style={{ color: 'var(--text-secondary)' }}>
-            Include your country code. Phone OTP verification is not active yet.
+            Include your country code. Entering a number does not verify it.
           </small>
         </div>
 
         <div style={{ marginBottom: 17 }}>
-          <label htmlFor="carryingCapacityKg" style={labelStyle}>Carrying Capacity (kg)</label>
+          <label htmlFor="carryingCapacityKg" style={labelStyle}>
+            Carrying Capacity (kg)
+          </label>
+
           <input
             id="carryingCapacityKg"
             name="carryingCapacityKg"
@@ -168,7 +207,10 @@ export default function RegisterVolunteer() {
         </div>
 
         <div style={{ marginBottom: 17 }}>
-          <label htmlFor="transportMode" style={labelStyle}>Transport Mode</label>
+          <label htmlFor="transportMode" style={labelStyle}>
+            Transport Mode
+          </label>
+
           <select
             id="transportMode"
             name="transportMode"
@@ -185,7 +227,10 @@ export default function RegisterVolunteer() {
         </div>
 
         <div style={{ marginBottom: 20 }}>
-          <label htmlFor="serviceArea" style={labelStyle}>Preferred Service Area</label>
+          <label htmlFor="serviceArea" style={labelStyle}>
+            Preferred Service Area
+          </label>
+
           <input
             id="serviceArea"
             name="serviceArea"
@@ -201,7 +246,14 @@ export default function RegisterVolunteer() {
         </div>
 
         {error && (
-          <p role="alert" style={{ color: '#dc2626', fontSize: 13, marginBottom: 15 }}>
+          <p
+            role="alert"
+            style={{
+              color: '#dc2626',
+              fontSize: 13,
+              marginBottom: 15,
+            }}
+          >
             {error}
           </p>
         )}

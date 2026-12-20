@@ -1,142 +1,334 @@
+
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from 'recharts';
-import { ClipboardList, FileText, Package, Truck } from 'lucide-react';
-import StatusBadge from '../../components/common/StatusBadge';
+import { useWinterAidAuth } from '../../context/useWinterAidAuth';
+import {
+  getInventory,
+  getSupplyRequests,
+  getDeliveries,
+} from '../../services/api';
 
-// Demo/prototype stock breakdown
-const STOCK_DATA = [
-  { item: 'Heavy Blankets', available: 8400, reserved: 2200 },
-  { item: 'Winter Jackets', available: 6100, reserved: 1800 },
-  { item: 'Thermals', available: 5300, reserved: 1450 },
-  { item: 'Food Kits', available: 5050, reserved: 1200 },
-];
+const unwrap = (response) => response?.data ?? response;
 
-// Demo/prototype incoming shelter requests
-const REQUESTS = [
-  { id: 'SR-2084', shelter: 'Northside Night Shelter', items: 'Blankets (1,200), Thermals (800)', qty: '2,000 units', status: 'pending' },
-  { id: 'SR-2083', shelter: 'St. Jude Winter Refuge', items: 'Jackets (650), Blankets (500)', qty: '1,150 units', status: 'pending' },
-  { id: 'SR-2081', shelter: 'River Valley Shelter', items: 'Blankets (450), Food Kits (400)', qty: '850 units', status: 'under_review' },
-  { id: 'SR-2079', shelter: 'Harbor Shelter Annex', items: 'Thermals (350), Jackets (200)', qty: '550 units', status: 'allocated' },
-];
-
-const primaryLinkStyle = {
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  padding: '6px 12px',
-  borderRadius: 'var(--radius-btn)',
-  backgroundColor: 'var(--primary)',
-  color: '#fff',
-  fontSize: '12px',
-  fontWeight: 600,
+const getRows = (response, key) => {
+  const data = unwrap(response);
+  if (data?.success === false) {
+    throw new Error(data.message || `Unable to load ${key}.`);
+  }
+  return Array.isArray(data?.[key]) ? data[key] : [];
 };
 
-export default function CollectionDashboard() {
-  const totalAvailable = STOCK_DATA.reduce((sum, row) => sum + row.available, 0);
-  const totalReserved = STOCK_DATA.reduce((sum, row) => sum + row.reserved, 0);
-  const totalInventory = totalAvailable + totalReserved;
-  const reservedPct = totalInventory > 0 ? Math.round((totalReserved / totalInventory) * 100) : 0;
+const getError = (error) =>
+  error?.response?.data?.message ||
+  error?.message ||
+  'Something went wrong.';
 
+const formatStatus = (value) =>
+  String(value || 'UNKNOWN')
+    .toLowerCase()
+    .replaceAll('_', ' ')
+    .replace(/\b\w/g, (letter) => letter.toUpperCase());
+
+const formatDate = (value) => {
+  if (!value) return '—';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString();
+};
+
+const cardStyle = {
+  background: 'var(--bg-card, #fff)',
+  border: '1px solid var(--border, #e5e7eb)',
+  borderRadius: 12,
+  padding: 18,
+};
+
+const tableStyle = {
+  width: '100%',
+  borderCollapse: 'collapse',
+  textAlign: 'left',
+};
+
+const cellStyle = {
+  padding: '12px 10px',
+  borderBottom: '1px solid var(--border, #e5e7eb)',
+  fontSize: 14,
+};
+
+function Metric({ label, value, detail }) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-      {/* KPI Row */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px' }}>
-        {[
-          {
-            label: 'Total Inventory Units',
-            value: totalInventory.toLocaleString(),
-            note: `${totalAvailable.toLocaleString()} Available • ${totalReserved.toLocaleString()} Reserved`,
-            icon: Package,
-          },
-          {
-            label: 'Reserved Stock',
-            value: totalReserved.toLocaleString(),
-            note: `${reservedPct}% allocated to shelters`,
-            icon: ClipboardList,
-          },
-          { label: 'Pending Shelter Requests', value: '14', note: '8 Urgent priority', icon: FileText },
-          { label: 'Active Dispatches', value: '6', note: '3 Dispatched today', icon: Truck },
-        ].map((kpi) => {
-          const Icon = kpi.icon;
-          return (
-            <div key={kpi.label} className="card" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              <Icon size={20} color="var(--primary)" />
-              <div style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>{kpi.label}</div>
-              <div className="tabular-nums" style={{ fontSize: '28px', fontWeight: 800, color: 'var(--primary)', fontFamily: 'var(--font-display)' }}>
-                {kpi.value}
-              </div>
-              <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>{kpi.note}</div>
-            </div>
-          );
-        })}
-      </div>
+    <div style={cardStyle}>
+      <p style={{ color: 'var(--text-secondary)', margin: 0, fontSize: 13 }}>
+        {label}
+      </p>
+      <p style={{ fontSize: 27, fontWeight: 800, margin: '10px 0 4px' }}>
+        {value}
+      </p>
+      <p style={{ color: 'var(--text-secondary)', margin: 0, fontSize: 12 }}>
+        {detail}
+      </p>
+    </div>
+  );
+}
 
-      {/* Stock Breakdown Chart */}
-      <div className="card">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-          <h3 style={{ fontSize: '18px' }}>Stock Breakdown — Available vs. Reserved (Demo Data)</h3>
-        </div>
-        <div style={{ width: '100%', height: '240px' }}>
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={STOCK_DATA} layout="vertical" margin={{ top: 0, right: 24, left: 20, bottom: 0 }}>
-              <XAxis type="number" tick={{ fontSize: 12, fill: '#5b676d' }} />
-              <YAxis type="category" dataKey="item" width={120} tick={{ fontSize: 13, fill: '#263238' }} />
-              <Tooltip />
-              <Legend wrapperStyle={{ fontSize: '13px' }} />
-              <Bar dataKey="available" name="Available" stackId="a" fill="#173b35" radius={[4, 0, 0, 4]} />
-              <Bar dataKey="reserved" name="Reserved" stackId="a" fill="#e8a34a" radius={[0, 4, 4, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      </div>
-
-      {/* Incoming Shelter Requests Table */}
-      <div className="card">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-          <h3 style={{ fontSize: '18px' }}>Incoming Shelter Requests (Demo Data)</h3>
-          <Link to="/collection/requests" style={{ fontSize: '13px', fontWeight: 600, color: 'var(--primary)' }}>
-            View all
-          </Link>
-        </div>
-
+function DataTable({ title, columns, rows, emptyMessage }) {
+  return (
+    <section style={cardStyle}>
+      <h2 style={{ fontSize: 17, margin: '0 0 14px' }}>{title}</h2>
+      {rows.length === 0 ? (
+        <p style={{ color: 'var(--text-secondary)', fontSize: 14 }}>
+          {emptyMessage}
+        </p>
+      ) : (
         <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+          <table style={tableStyle}>
             <thead>
-              <tr style={{ textAlign: 'left', color: 'var(--text-secondary)', borderBottom: '1px solid var(--border-subtle)' }}>
-                <th style={{ padding: '10px 8px' }}>Request ID</th>
-                <th style={{ padding: '10px 8px' }}>Shelter</th>
-                <th style={{ padding: '10px 8px' }}>Requested Items</th>
-                <th style={{ padding: '10px 8px' }}>Total Qty</th>
-                <th style={{ padding: '10px 8px' }}>Status</th>
-                <th style={{ padding: '10px 8px', textAlign: 'right' }}>Action</th>
+              <tr>
+                {columns.map((column) => (
+                  <th key={column.label} style={cellStyle}>{column.label}</th>
+                ))}
               </tr>
             </thead>
             <tbody>
-              {REQUESTS.map((row) => {
-                const canAllocate = row.status === 'pending' || row.status === 'under_review';
-                return (
-                  <tr key={row.id} style={{ borderBottom: '1px solid var(--border-subtle)' }}>
-                    <td className="tabular-nums" style={{ padding: '14px 8px', fontWeight: 600 }}>#{row.id}</td>
-                    <td style={{ padding: '14px 8px', fontWeight: 500 }}>{row.shelter}</td>
-                    <td style={{ padding: '14px 8px', color: 'var(--text-secondary)' }}>{row.items}</td>
-                    <td className="tabular-nums" style={{ padding: '14px 8px' }}>{row.qty}</td>
-                    <td style={{ padding: '14px 8px' }}><StatusBadge status={row.status} /></td>
-                    <td style={{ padding: '14px 8px', textAlign: 'right' }}>
-                      {canAllocate ? (
-                        <Link to="/collection/allocation" style={primaryLinkStyle}>
-                          Allocate Supplies
-                        </Link>
-                      ) : (
-                        <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Already Allocated</span>
-                      )}
+              {rows.map((row, index) => (
+                <tr key={row.requestId || row.deliveryId || row.itemId || index}>
+                  {columns.map((column) => (
+                    <td key={column.label} style={cellStyle}>
+                      {column.render
+                        ? column.render(row)
+                        : row[column.key] ?? '—'}
                     </td>
-                  </tr>
-                );
-              })}
+                  ))}
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
+      )}
+    </section>
+  );
+}
+
+export default function CollectionDashboard() {
+  const { profile, accessToken } = useWinterAidAuth();
+
+  const organisations = useMemo(
+    () => (Array.isArray(profile?.memberships) ? profile.memberships : [])
+      .filter((membership) =>
+        membership.type === 'COLLECTION_CENTRE'
+      ),
+    [profile]
+  );
+
+  const [organisationId, setOrganisationId] = useState('');
+  const [inventory, setInventory] = useState([]);
+  const [requests, setRequests] = useState([]);
+  const [deliveries, setDeliveries] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [errors, setErrors] = useState([]);
+
+  const organisation = organisations.find(
+    (item) => item.organisationId === organisationId
+  );
+
+  useEffect(() => {
+    if (!organisations.length) {
+      setOrganisationId('');
+      return;
+    }
+
+    if (!organisations.some((item) => item.organisationId === organisationId)) {
+      setOrganisationId(organisations[0].organisationId);
+    }
+  }, [organisations, organisationId]);
+
+  useEffect(() => {
+    if (!accessToken || !organisationId) return;
+
+    let cancelled = false;
+
+    const loadDashboard = async () => {
+      setLoading(true);
+      setErrors([]);
+
+      const results = await Promise.allSettled([
+        getInventory(accessToken, organisationId, 'COLLECTION_CENTRE'),
+        getSupplyRequests(accessToken, null, organisationId),
+        getDeliveries(accessToken, null, organisationId),
+      ]);
+
+      if (cancelled) return;
+
+      const nextErrors = [];
+
+      const apply = (result, key, setter, label) => {
+        if (result.status === 'fulfilled') {
+          try {
+            setter(getRows(result.value, key));
+          } catch (error) {
+            setter([]);
+            nextErrors.push(`${label}: ${getError(error)}`);
+          }
+        } else {
+          setter([]);
+          nextErrors.push(`${label}: ${getError(result.reason)}`);
+        }
+      };
+
+      apply(results[0], 'items', setInventory, 'Inventory');
+      apply(results[1], 'requests', setRequests, 'Incoming requests');
+      apply(results[2], 'deliveries', setDeliveries, 'Deliveries');
+
+      setErrors(nextErrors);
+      setLoading(false);
+    };
+
+    loadDashboard();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [accessToken, organisationId]);
+
+  const totalStock = inventory.reduce(
+    (total, item) => total + (Number(item.availableQuantity) || 0),
+    0
+  );
+
+  const pendingRequests = requests.filter((item) =>
+    ['PENDING', 'PARTIALLY_ALLOCATED'].includes(item.status)
+  );
+
+  const inTransit = deliveries.filter(
+    (item) => item.status === 'IN_TRANSIT'
+  );
+
+  const completedDeliveries = deliveries.filter(
+    (item) => String(item.status || '').startsWith('RECEIVED')
+  );
+
+  const totalDispatched = deliveries.reduce(
+    (total, item) => total + (Number(item.dispatchedQuantity) || 0),
+    0
+  );
+
+  if (!organisations.length) {
+    return (
+      <section style={cardStyle}>
+        <h1>Collection Centre Dashboard</h1>
+        <p>No collection centre membership was found on your profile.</p>
+        <Link to="/auth/workspaces">Return to workspace selection</Link>
+      </section>
+    );
+  }
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
+      <div>
+        <h1 style={{ fontSize: 26, fontWeight: 800, margin: 0 }}>
+          Collection Centre Dashboard
+        </h1>
+        <p style={{ color: 'var(--text-secondary)', marginTop: 6 }}>
+          Live overview of stock, shelter requests and dispatches.
+        </p>
       </div>
+
+      {organisations.length > 1 && (
+        <div style={{ maxWidth: 420 }}>
+          <label htmlFor="collection-organisation" style={{ display: 'block', marginBottom: 7 }}>
+            Select collection centre
+          </label>
+          <select
+            id="collection-organisation"
+            value={organisationId}
+            onChange={(event) => setOrganisationId(event.target.value)}
+            style={{ width: '100%', padding: 11, borderRadius: 8 }}
+          >
+            {organisations.map((item) => (
+              <option key={item.organisationId} value={item.organisationId}>
+                {item.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+
+      {organisation && (
+        <p style={{ color: 'var(--text-secondary)', margin: 0, fontSize: 13 }}>
+          Workspace: <strong>{organisation.name}</strong> · Verification: {formatStatus(organisation.verificationStatus)}
+        </p>
+      )}
+
+      {errors.length > 0 && (
+        <div role="alert" style={{ ...cardStyle, borderColor: '#dc7777' }}>
+          <strong>Some dashboard information could not be loaded.</strong>
+          <ul style={{ marginBottom: 0 }}>
+            {errors.map((error) => <li key={error}>{error}</li>)}
+          </ul>
+        </div>
+      )}
+
+      <div style={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+        gap: 14,
+      }}>
+        <Metric label="Inventory items" value={loading ? '…' : inventory.length} detail="Distinct stock records" />
+        <Metric label="Available stock" value={loading ? '…' : totalStock} detail="Sum of available quantities" />
+        <Metric label="Pending requests" value={loading ? '…' : pendingRequests.length} detail="Requests still awaiting allocation" />
+        <Metric label="In-transit deliveries" value={loading ? '…' : inTransit.length} detail="Currently dispatched" />
+        <Metric label="Dispatched quantity" value={loading ? '…' : totalDispatched} detail={`${completedDeliveries.length} deliveries marked received`} />
+      </div>
+
+      <DataTable
+        title="Collection Centre Inventory"
+        rows={inventory}
+        emptyMessage="No inventory has been recorded for this collection centre yet."
+        columns={[
+          { label: 'Item', key: 'itemName' },
+          { label: 'Category', render: (row) => formatStatus(row.category) },
+          { label: 'Available', key: 'availableQuantity' },
+          { label: 'Unit', key: 'unit' },
+        ]}
+      />
+
+      <DataTable
+        title="Incoming Shelter Requests"
+        rows={requests}
+        emptyMessage="There are no currently allocatable requests."
+        columns={[
+          { label: 'Item', key: 'itemName' },
+          { label: 'Requested', key: 'quantity' },
+          { label: 'Allocated', key: 'allocatedQuantity' },
+          { label: 'Status', render: (row) => formatStatus(row.status) },
+          { label: 'Created', render: (row) => formatDate(row.createdAt) },
+        ]}
+      />
+
+      <DataTable
+        title="Dispatch and Delivery Records"
+        rows={deliveries}
+        emptyMessage="No deliveries have been recorded for this collection centre yet."
+        columns={[
+          { label: 'Item', key: 'itemName' },
+          { label: 'Dispatched', key: 'dispatchedQuantity' },
+          { label: 'Received', key: 'receivedQuantity' },
+          { label: 'Status', render: (row) => formatStatus(row.status) },
+          { label: 'Date', render: (row) => formatDate(row.createdAt) },
+        ]}
+      />
+
+      <section style={{ ...cardStyle, display: 'flex', flexWrap: 'wrap', gap: 12 }}>
+        <Link to="/collection/inventory">Manage inventory</Link>
+        <Link to="/collection/requests">View incoming requests</Link>
+        <Link to="/collection/dispatches">Manage dispatches</Link>
+        <Link to="/collection/allocation">Allocate supplies</Link>
+      </section>
+
+      {loading && (
+        <p style={{ color: 'var(--text-secondary)', fontSize: 13 }}>
+          Refreshing dashboard data…
+        </p>
+      )}
     </div>
   );
 }

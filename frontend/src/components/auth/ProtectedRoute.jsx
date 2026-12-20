@@ -1,3 +1,4 @@
+
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { useWinterAidAuth } from '../../context/useWinterAidAuth';
 
@@ -7,10 +8,22 @@ function hasRequiredWorkspace(role, profile, auth) {
   }
 
   if (role === 'verified_volunteer') {
+    const volunteer = profile?.volunteerProfile;
+
+    // TEMPORARY HACKATHON DEMO:
+    // Permit both verified volunteers and pending volunteers.
     return Boolean(
-      profile?.volunteerProfile &&
-      profile.volunteerProfile.phoneVerificationStatus === 'VERIFIED' &&
-      ['ACTIVE', 'VERIFIED'].includes(profile.volunteerProfile.status)
+      volunteer &&
+      (
+        (
+          volunteer.phoneVerificationStatus === 'VERIFIED' &&
+          ['ACTIVE', 'VERIFIED'].includes(volunteer.status)
+        ) ||
+        (
+          volunteer.phoneVerificationStatus === 'PENDING' &&
+          volunteer.status === 'PENDING_VERIFICATION'
+        )
+      )
     );
   }
 
@@ -18,6 +31,7 @@ function hasRequiredWorkspace(role, profile, auth) {
     const memberships = [
       ...(Array.isArray(profile?.memberships) ? profile.memberships : []),
       ...(Array.isArray(profile?.organisations) ? profile.organisations : []),
+      ...(Array.isArray(profile?.workspaces) ? profile.workspaces : []),
     ];
 
     const expectedTypes = role === 'shelter'
@@ -25,13 +39,29 @@ function hasRequiredWorkspace(role, profile, auth) {
       : ['COLLECTION_CENTRE', 'COLLECTION', 'collection_centre', 'collection'];
 
     return memberships.some((membership) => {
-      const type = membership.organisationType || membership.type || membership.role;
+      const type =
+        membership.organisationType ||
+        membership.type ||
+        membership.role;
+
       const verified =
         membership.verificationStatus === 'VERIFIED' ||
         membership.organisationVerificationStatus === 'VERIFIED';
-      const active = membership.status === 'ACTIVE' || membership.membershipStatus === 'ACTIVE';
 
-      return expectedTypes.includes(type) && verified && active;
+      const active =
+        membership.status === 'ACTIVE' ||
+        membership.membershipStatus === 'ACTIVE';
+
+      // TEMPORARY HACKATHON DEMO:
+      // Permit the exact pending statuses created during registration.
+      const demoPending =
+        membership.membershipStatus === 'PENDING' &&
+        membership.verificationStatus === 'PENDING_EMAIL_VERIFICATION';
+
+      return (
+        expectedTypes.includes(type) &&
+        ((verified && active) || demoPending)
+      );
     });
   }
 
@@ -68,7 +98,11 @@ export default function ProtectedRoute({ children, requiredRole }) {
   const location = useLocation();
 
   if (isAuthLoading) {
-    return <div style={{ padding: 40, textAlign: 'center' }}>Checking your session...</div>;
+    return (
+      <div style={{ padding: 40, textAlign: 'center' }}>
+        Checking your session...
+      </div>
+    );
   }
 
   if (!isAuthenticated) {
@@ -82,11 +116,21 @@ export default function ProtectedRoute({ children, requiredRole }) {
   }
 
   if (profileStatus === 'loading') {
-    return <div style={{ padding: 40, textAlign: 'center' }}>Loading your WinterAid profile...</div>;
+    return (
+      <div style={{ padding: 40, textAlign: 'center' }}>
+        Loading your WinterAid profile...
+      </div>
+    );
   }
 
   if (profileStatus === 'not_found') {
-    return <Navigate to="/auth/complete-profile" replace state={{ from: location }} />;
+    return (
+      <Navigate
+        to="/auth/complete-profile"
+        replace
+        state={{ from: location }}
+      />
+    );
   }
 
   if (profileStatus === 'error') {
@@ -96,7 +140,9 @@ export default function ProtectedRoute({ children, requiredRole }) {
         <p style={{ margin: '12px 0', color: 'var(--text-secondary)' }}>
           {profileError || 'Something went wrong while contacting the server.'}
         </p>
-        <button type="button" onClick={refreshProfile}>Try Again</button>
+        <button type="button" onClick={refreshProfile}>
+          Try Again
+        </button>
       </div>
     );
   }
@@ -104,9 +150,9 @@ export default function ProtectedRoute({ children, requiredRole }) {
   if (requiredRole && !hasRequiredWorkspace(requiredRole, profile, auth)) {
     const labels = {
       volunteer: 'a registered volunteer profile',
-      verified_volunteer: 'a phone-verified, active volunteer profile',
-      shelter: 'an active membership in a verified shelter',
-      collection: 'an active membership in a verified collection centre',
+      verified_volunteer: 'a registered volunteer profile',
+      shelter: 'an active or pending membership in a shelter',
+      collection: 'an active or pending membership in a collection centre',
       admin: 'an explicitly provisioned administrator account',
     };
 
@@ -117,7 +163,10 @@ export default function ProtectedRoute({ children, requiredRole }) {
           This account does not currently have {labels[requiredRole] || 'permission'}.
           Access is checked against your WinterAid profile, not just the URL.
         </p>
-        <Link to="/auth/workspaces" style={{ color: 'var(--primary)', fontWeight: 700 }}>
+        <Link
+          to="/auth/workspaces"
+          style={{ color: 'var(--primary)', fontWeight: 700 }}
+        >
           Return to workspace selection
         </Link>
       </div>
