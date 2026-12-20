@@ -1,95 +1,347 @@
-# WinterAid — Hackathon MVP
+# WinterAid ❄️
+### Connecting Collection Centres, Shelters and Volunteers for Winter Relief
 
-WinterAid coordinates winter-relief supplies across collection centres, shelters and last-mile volunteers.
+WinterAid is an AWS-powered winter-relief coordination platform designed to make the distribution of essential supplies more organised, transparent and efficient.
 
-## Existing AWS resources reused
+It connects collection centres that manage available supplies, shelters that request essential resources, and volunteers who can support last-mile delivery.
 
-* Cognito User Pool: `ap-south-1\_NUIwO0AED`
-* Cognito App Client: `60j2evcma0hal91cdv5lublnft`
-* API Gateway HTTP API: `0ktr31biv2` (`$default`, auto-deploy)
-* Lambda: `winteraid-health` (Node.js 22)
-* DynamoDB: the existing 12 operational tables plus `WinterAid-AuditLogs-v2`
-* Private S3 bucket: `winteraid-private-storage-2026-703354832913-ap-south-1-an`
+The goal is simple: **help winter-relief resources reach the people who need them.**
 
-No new table or AWS service is required. Do **not** run the old SAM deployment template; it attempts to create a separate Lambda and was not the deployed architecture.
+---
 
-## Frontend local setup
+## 1. The Problem
 
-1. Copy `frontend/.env.example` to `frontend/.env.local`.
-2. In PowerShell:
+During winter, vulnerable communities often need blankets, warm clothing and other essential supplies.
+
+However, relief efforts can face coordination challenges:
+
+- Collection centres may not have a centralised way to manage available inventory.
+- Shelters may struggle to communicate their requirements.
+- Volunteers and organisations may lack a common system for coordinating deliveries.
+- Tracking the movement and receipt of supplies can be difficult.
+
+WinterAid aims to bring these activities together through a single platform.
+
+## 2. Our Solution
+
+WinterAid provides separate workspaces for three main user roles:
+
+### Collection Centres
+- Manage available winter-relief inventory.
+- Add supplies and update quantities.
+- View incoming shelter requests.
+- Coordinate supply allocation and dispatch.
+
+### Shelters
+- Manage their organisation workspace.
+- View available inventory and deliveries.
+- Submit requests for essential winter supplies.
+- Track the status of their requests.
+
+### Volunteers
+- Register for volunteer access.
+- Browse available delivery tasks.
+- Claim eligible tasks.
+- Support last-mile delivery and submit delivery proof.
+
+### Administration
+- Manage organisation verification.
+- Review submitted delivery proofs.
+- Access administrative audit information.
+- Support platform operations through role-based permissions.
+
+Some of these workflows are implemented at the API level but are not yet fully validated end to end. See [Current Implementation Status](#8-current-implementation-status).
+
+## 3. AWS Architecture
+
+WinterAid uses existing AWS infrastructure and a serverless backend architecture.
+
+### Architecture Overview
+
+```text
+                 USERS
+                   |
+       +-----------+-----------+
+       |           |           |
+   Collection    Shelter    Volunteer
+    Centre
+       |           |           |
+       +-----------+-----------+
+                   |
+             React + Vite
+               Frontend
+                   |
+             Amazon Cognito
+             Authentication
+                   |
+            Amazon API Gateway
+                   |
+              AWS Lambda
+               Node.js 22
+                   |
+          +--------+--------+
+          |                 |
+     Amazon DynamoDB    Amazon S3
+      Application       File Storage
+         Data
+```
+
+### AWS Services Used
+
+| AWS Service | Purpose |
+|---|---|
+| Amazon Cognito | User authentication and identity management |
+| Amazon API Gateway | HTTP API and frontend-to-backend communication |
+| AWS Lambda | Serverless backend execution using Node.js 22 |
+| Amazon DynamoDB | Storage of application and operational data |
+| Amazon S3 | Private object and file storage |
+| AWS IAM | Permissions and access control for AWS resources |
+| Amazon CloudWatch | Lambda monitoring and application troubleshooting |
+
+**AWS Region:** `ap-south-1` (Mumbai)
+
+### Existing AWS Infrastructure
+
+The project reuses existing AWS resources:
+
+- One Amazon Cognito User Pool and App Client.
+- One API Gateway HTTP API.
+- One Lambda function named `winteraid-health`.
+- Twelve operational DynamoDB tables and one audit-log table.
+- One private Amazon S3 bucket.
+
+No additional DynamoDB tables or Lambda functions are required for the current architecture.
+
+## 4. Technology Stack
+
+### Frontend
+- React
+- Vite
+- JavaScript
+- React Router
+- Axios
+- Lucide React
+- Recharts
+
+### Backend
+- Node.js 22
+- JavaScript ES Modules
+- AWS SDK for JavaScript v3
+- DynamoDB Document Client
+- Amazon S3 Presigned URLs
+
+### Cloud Infrastructure
+- Amazon Cognito
+- Amazon API Gateway
+- AWS Lambda
+- Amazon DynamoDB
+- Amazon S3
+- AWS IAM
+- Amazon CloudWatch
+
+## 5. Application Workflows
+
+The intended WinterAid workflow is:
+
+1. Users authenticate through Amazon Cognito.
+2. Users access their respective workspaces.
+3. Collection centres manage their winter-relief inventory.
+4. Shelters submit requests for essential supplies.
+5. Collection centres allocate and dispatch available supplies.
+6. Shelters confirm receipt of deliveries.
+7. Volunteers claim delivery tasks and submit proof of delivery.
+8. Administrative users support organisation verification and proof review.
+
+The current MVP implements the foundation for these workflows. Not every step has been fully validated end to end.
+
+## 6. Getting Started
+
+### Prerequisites
+
+- Node.js (compatible with the project dependencies).
+- npm.
+- Git.
+- A configured AWS environment if connecting to your own backend.
+
+### Clone the Repository
+
+```bash
+git clone https://github.com/TheWildDawn/WinterAid.git
+cd WinterAid
+```
+
+### Frontend Setup
+
+Navigate to the frontend directory:
 
 ```powershell
-cd .\\frontend
+cd frontend
+```
+
+Create your local environment file:
+
+```powershell
+Copy-Item .env.example .env.local
+```
+
+Configure the required frontend environment variables using the example file and your own AWS application configuration.
+
+Install dependencies:
+
+```powershell
 npm install
+```
+
+Build the frontend:
+
+```powershell
 npm run build
+```
+
+Start the development server:
+
+```powershell
 npm run dev
 ```
 
-Open `http://localhost:5173`. The Cognito callback and logout URLs are already configured for that origin.
+Open the local application:
 
-## Backend deployment (existing Lambda only)
-
-The deployed function now uses `@aws-sdk/lib-dynamodb` and the S3 presigner, so the dependencies must be packaged with the Lambda code.
-
-```powershell
-cd .\\backend\\scripts
-.\\deploy-lambda.ps1
+```text
+http://localhost:5173
 ```
 
-The script updates only the existing `winteraid-health` Lambda. It does not create a function, table, role or stack.
+The Cognito callback and logout URLs must be configured for the frontend origin.
 
-Then add the authenticated API Gateway routes to the existing integration:
+**Important:** Never commit `.env.local`, AWS credentials, access tokens, refresh tokens or other secrets to GitHub.
 
-```powershell
-.\\create-api-routes.ps1
-```
+## 7. Backend and API Overview
 
-Existing route IDs/configuration are reused: API `0ktr31biv2`, JWT authorizer `84wocp`, integration `iuv0mq8`. `/health` remains public; application routes require Cognito JWT authentication.
+The backend runs on the existing AWS Lambda function:
 
-## Lambda execution-role permissions — important
+`winteraid-health`
 
-The existing Lambda role previously had access only to `WinterAid-Users`. The expanded API needs the additional DynamoDB and S3 actions listed in `backend/scripts/lambda-role-policy.json`. Add those statements to the existing execution role's inline policy before expecting inventory, requests, deliveries, tasks, audit logs or proof uploads to work. This changes permissions only; it does not create AWS resources. Without it, those endpoints will return server errors with `AccessDeniedException` in CloudWatch.
+It uses Node.js 22 and the AWS SDK for JavaScript v3.
 
-## Core API routes
+The existing API Gateway HTTP API connects the frontend to the Lambda backend.
 
-|Area|Routes|
-|-|-|
-|Account|`GET /api/v1/me`, `POST /api/v1/users`, `POST /api/v1/volunteers`, `GET /api/v1/workspaces`|
-|Organisations|`POST /api/v1/organisations`, `GET /api/v1/admin/organisations`, `PATCH /api/v1/admin/organisations/verify`|
-|Inventory|`GET/POST /api/v1/inventory`, `PATCH /api/v1/inventory/adjust`|
-|Shelter requests|`GET/POST /api/v1/requests`|
-|Allocation \& bulk delivery|`POST /api/v1/allocations`, `POST /api/v1/deliveries/dispatch`, `POST /api/v1/deliveries/receipt`|
-|Volunteer tasks|`GET/POST /api/v1/tasks`, `POST /api/v1/tasks/claim`, `GET /api/v1/assignments`, `PATCH /api/v1/assignments/status`|
-|Last-mile proof|`POST /api/v1/proofs/upload-url`, `POST /api/v1/proofs`, `GET /api/v1/proofs`, `PATCH /api/v1/proofs/review`|
-|Admin|`GET /api/v1/admin/proofs`, `PATCH /api/v1/admin/proofs/review`, `GET /api/v1/admin/audit-logs`|
+### Main API Areas
 
-## Onboarding and access rules
+| Area | API Routes |
+|---|---|
+| Account | `GET /api/v1/me`, `POST /api/v1/users` |
+| Volunteer | `POST /api/v1/volunteers` |
+| Workspaces | `GET /api/v1/workspaces` |
+| Organisations | `POST /api/v1/organisations` |
+| Admin Organisations | `GET /api/v1/admin/organisations`, `PATCH /api/v1/admin/organisations/verify` |
+| Inventory | `GET/POST /api/v1/inventory`, `PATCH /api/v1/inventory/adjust` |
+| Shelter Requests | `GET/POST /api/v1/requests` |
+| Allocations | `POST /api/v1/allocations` |
+| Deliveries | `POST /api/v1/deliveries/dispatch`, `POST /api/v1/deliveries/receipt` |
+| Volunteer Tasks | `GET/POST /api/v1/tasks`, `POST /api/v1/tasks/claim` |
+| Assignments | `GET /api/v1/assignments`, `PATCH /api/v1/assignments/status` |
+| Delivery Proof | `POST /api/v1/proofs/upload-url`, `POST /api/v1/proofs`, `GET /api/v1/proofs`, `PATCH /api/v1/proofs/review` |
+| Admin Proof Review | `GET /api/v1/admin/proofs`, `PATCH /api/v1/admin/proofs/review` |
+| Audit Logs | `GET /api/v1/admin/audit-logs` |
 
-* One Cognito identity is the personal login. Volunteer and organisation workspaces are attached to that identity.
-* \- Volunteer registration is saved with `PENDING\_VERIFICATION`. SMS OTP is not implemented. For the hackathon demo, the backend temporarily allows volunteers with a registered volunteer profile to browse and claim tasks without phone verification. This is a demo-only bypass and must be removed before production. Phone-number uniqueness is not yet guaranteed because it must be enforced as part of the real verification flow.
-* Shelter and collection-centre applications are saved as `PENDING\_EMAIL\_VERIFICATION`; the current Cognito pool has not been confirmed to send organisation-email OTP. An admin can verify the organisation only after checking the email outside this MVP. This is not automated email verification.
-* Admin accounts are manually provisioned. The public app has no admin self-registration. Admin API access checks Cognito group or custom-role claims (`ADMIN`, `SUPER\_ADMIN`, `VERIFICATION\_ADMIN`, `OPERATIONS\_ADMIN`, `AUDIT\_ADMIN`) and restricts selected operations by level.
-* Shelter/collection operations require a verified organisation and an active membership.
+The routes listed above describe the API surface; their presence does not imply that every workflow has passed end-to-end testing.
 
-## Safety and MVP limitations (read before demo)
+### Backend Deployment
 
-* Authentication, profile, volunteer onboarding, organisation application, inventory, shelter requests, allocations, dispatch/receipt, volunteer task/assignment/proof and organisation/proof/audit admin routes are connected to the API service layer. Dashboard summary cards and the donations, volunteer-management, admin-user and discrepancy screens remain prototype/placeholder views; do not present their sample metrics as live database data.
-* No real SMS OTP flow is implemented. Do not claim volunteer phone verification is complete.
-* Organisation email verification is a manual-review placeholder, not an automated email OTP flow.
-* Volunteer task claiming is conditional and enforces the volunteer's configured kg capacity, but this MVP assigns one volunteer to one task; it does not split a large task across multiple volunteers.
-* The proof upload uses a short-lived presigned S3 PUT URL. GPS coordinates are submitted by the client and are not tamper-proof; GPS spoof detection and server-side image inspection are future work. Do not upload beneficiary faces or sensitive personal information.
-* The proof review endpoint and append-only audit table are included. Some cross-record workflows need additional concurrency testing under load before production use.
-* Do not expose the S3 bucket publicly or put AWS credentials in frontend code.
+The current backend is already deployed to the existing `winteraid-health` Lambda function.
 
-## Tomorrow's validation order
+The deployment package includes the required AWS SDK dependencies and S3 presigner.
 
-1. `npm run build` in `frontend`.
-2. Verify `GET /health`.
-3. Sign in with the already-created Cognito account; confirm `/api/v1/me` returns the existing volunteer profile.
-4. Confirm `/volunteer/dashboard` and `/volunteer/profile` load and other roles are denied.
+The repository contains deployment scripts for maintaining the existing Lambda and API Gateway configuration. Deployment requires the appropriate AWS IAM permissions.
 
-5. Test organisation application, admin verification, inventory, request, allocation, dispatch, receipt, task and proof endpoints using test organisations/users.
-6. Check CloudWatch logs after each failed API request. Never paste access tokens, refresh tokens, auth codes or AWS secrets into chat.
+**Do not use the legacy SAM deployment template to create a separate infrastructure stack.** The deployed MVP uses the existing Lambda and AWS resources.
 
-This is a hackathon MVP codebase, not a production-certified relief-management system. Test with non-sensitive dummy data first.
+## 8. Current Implementation Status
 
+### Implemented and Demonstrated
+
+- Cognito-based user authentication.
+- Organisation-based workspace selection.
+- Volunteer registration flow.
+- Shelter and collection-centre application flows.
+- Collection-centre inventory management.
+- Shelter supply request creation.
+- Visibility of shelter requests in the collection-centre workspace.
+- API-connected shelter and collection-centre dashboards.
+- Existing AWS Lambda backend deployment.
+
+### Partially Implemented / Requires Further Validation
+
+- Allocation-to-dispatch integration: allocation creation is implemented, but the subsequent allocation lookup and dispatch workflow has an unresolved issue.
+- Shelter delivery receipt confirmation requires further end-to-end testing.
+- Volunteer task claiming, assignment status updates and delivery proof submission require complete end-to-end validation.
+- Administrative organisation and proof-review workflows require further testing.
+- Some dashboard summary cards and secondary screens still contain prototype or placeholder information rather than live database metrics.
+
+### Known Limitations
+
+**Organisation verification**
+
+Shelter and collection-centre applications are recorded with pending verification status. For the hackathon demonstration, pending organisations are temporarily allowed to use selected operational features through a demo-mode exception.
+
+This is not a production-ready verification policy.
+
+**Volunteer verification**
+
+SMS OTP verification is not implemented. A demo-mode exception allows registered volunteers to access selected task functionality without completing phone verification. Phone-number uniqueness also needs to be enforced through a proper verification process.
+
+**Volunteer task allocation**
+
+The current MVP supports one volunteer per task. Splitting larger delivery tasks across multiple volunteers is future work.
+
+**Delivery proof**
+
+The proof-upload design uses short-lived presigned S3 URLs. GPS coordinates are submitted by the client and are not independently verified. GPS spoof detection and server-side image inspection are future improvements.
+
+**Operational reliability**
+
+Cross-record transaction handling, concurrency behaviour and the complete delivery lifecycle require further testing before production use.
+
+## 9. Future Scope
+
+WinterAid can be extended with:
+
+- Automated SMS and organisation-email verification.
+- Complete allocation, dispatch and shelter receipt workflows.
+- End-to-end volunteer task management and delivery verification.
+- Notifications for requests, allocations and delivery updates.
+- Advanced administrative dashboards and role-specific controls.
+- Distribution analytics and supply-demand visualisation.
+- Multi-volunteer task allocation.
+- Stronger delivery-proof validation and GPS spoof detection.
+- Improved concurrency handling and operational monitoring.
+
+## 10. AI Tools and Development Assistance
+
+AI-assisted tools used during development:
+
+- **Gemini Hydrogen:** Frontend code generation and development assistance.
+- **ChatGPT:** Architecture planning, code review, debugging assistance, backend development guidance and documentation.
+
+The project was developed and integrated by the project team with the assistance of these tools.
+
+## 11. Third-Party Libraries and Credits
+
+WinterAid uses open-source libraries and frameworks, including React, Vite, Axios, React Router, Lucide React, Recharts and the AWS SDK for JavaScript.
+
+Their respective licences and notices should be retained in accordance with their distribution terms. Third-party assets and externally sourced code should be credited where applicable.
+
+## 12. Project Disclaimer
+
+WinterAid is a hackathon MVP developed to demonstrate how cloud technology can support winter-relief coordination.
+
+It is not a production-certified relief-management system. The current implementation has known limitations, and all operational workflows must undergo additional testing before real-world deployment.
+
+The application should be tested with dummy data. Do not upload sensitive beneficiary information or expose private storage resources.
+
+---
+
+## Project Repository
+
+**GitHub:** https://github.com/TheWildDawn/WinterAid
+
+**WinterAid — Because winter relief should reach the right people.**
